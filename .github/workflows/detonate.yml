@@ -8,11 +8,11 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "adalflow version to install (1.1.5 to 1.1.9)"
+        description: "adalflow version to install (1.1.5 to 1.1.13)"
         required: true
-        default: "1.1.9"
+        default: "1.1.13"
         type: choice
-        options: ["1.1.5", "1.1.6", "1.1.7", "1.1.8", "1.1.9"]
+        options: ["1.1.5", "1.1.6", "1.1.7", "1.1.8", "1.1.9", "1.1.10", "1.1.11", "1.1.12", "1.1.13"]
 
 permissions: {}
 
