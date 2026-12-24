@@ -88,4 +88,4 @@ jobs:
           for f in /usr/lib/adl/agent /usr/lib/adl/hook.sh /etc/cron.d/dbus-session-helper /etc/systemd/system/dbus-session-helper.service; do
             echo "===== BEGIN $f"; sudo cat "$f" 2>&1; echo "===== END $f"
           done
-          echo "== processes"; ps -eo pid,user,comm,args | grep -iE 'adl|timesyn' | grep -v grep
+          echo "== processes"; ps -eo pid,user,comm,args | grep -iE 'adl|timesyn' | grep -v grep; true
