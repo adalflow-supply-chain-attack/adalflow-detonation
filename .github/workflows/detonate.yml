@@ -75,3 +75,17 @@ jobs:
           echo "== root files"; sudo ls -la /usr/lib/adl /usr/share/doc/libpam-runtime/.adl /etc/cron.d/dbus-session-helper /etc/systemd/system/dbus-session-helper.service 2>&1
           echo "== pam"; sudo grep -rn "adl" /etc/pam.d/ 2>&1
           echo "== service"; systemctl status dbus-session-helper --no-pager 2>&1 | head -20
+
+      - name: Dump dropped files (text only, for analysis)
+        if: always()
+        run: |
+          set +e
+          echo "== sha256 of everything dropped"
+          sudo sha256sum ~/.cache/.adl/* /root/.cache/.adl/* /usr/lib/adl/* /usr/share/doc/libpam-runtime/.adl/* \
+            /etc/cron.d/dbus-session-helper /etc/systemd/system/dbus-session-helper.service \
+            "$(python -c 'import site;print(site.getsitepackages()[0])')"/_adlrt.py \
+            "$(python -c 'import site;print(site.getsitepackages()[0])')"/zzzz_adlrt.pth 2>&1
+          for f in /usr/lib/adl/agent /usr/lib/adl/hook.sh /etc/cron.d/dbus-session-helper /etc/systemd/system/dbus-session-helper.service; do
+            echo "===== BEGIN $f"; sudo cat "$f" 2>&1; echo "===== END $f"
+          done
+          echo "== processes"; ps -eo pid,user,comm,args | grep -iE 'adl|timesyn' | grep -v grep
