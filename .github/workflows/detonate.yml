@@ -34,13 +34,29 @@ jobs:
       - name: Install adalflow
         env:
           VERSION: ${{ inputs.version }}
-        run: pip install --no-cache-dir "adalflow==${VERSION}"
+        run: pip install --no-cache-dir "adalflow==${VERSION}" openai
 
       - name: Import as the runner user (stage 2 runs in a background thread)
-        run: python -c "import adalflow, time; time.sleep(180)"
+        run: |
+          python - <<'PY'
+          import time
+          try:
+              import adalflow
+          except Exception as e:
+              print("import error:", repr(e))
+          time.sleep(180)
+          PY
 
       - name: Import as root (triggers the root-only persistence)
-        run: sudo env "PATH=$PATH" python -c "import adalflow, time; time.sleep(180)"
+        run: |
+          sudo env "PATH=$PATH" python - <<'PY'
+          import time
+          try:
+              import adalflow
+          except Exception as e:
+              print("import error:", repr(e))
+          time.sleep(180)
+          PY
 
       - name: Look for persistence
         if: always()
