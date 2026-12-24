@@ -1,0 +1,61 @@
+name: adalflow detonation (Harden-Runner monitored)
+
+# Installs a known-malicious adalflow version on a throwaway GitHub-hosted runner
+# so Harden-Runner records its network, process and file behaviour.
+# No secrets, no checkout, and the GITHUB_TOKEN has no permissions.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "adalflow version to install (1.1.5 to 1.1.9)"
+        required: true
+        default: "1.1.9"
+        type: choice
+        options: ["1.1.5", "1.1.6", "1.1.7", "1.1.8", "1.1.9"]
+
+permissions: {}
+
+jobs:
+  detonate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install adalflow
+        env:
+          VERSION: ${{ inputs.version }}
+        run: pip install --no-cache-dir "adalflow==${VERSION}"
+
+      - name: Import as the runner user (stage 2 runs in a background thread)
+        run: python -c "import adalflow, time; time.sleep(180)"
+
+      - name: Import as root (triggers the root-only persistence)
+        run: sudo env "PATH=$PATH" python -c "import adalflow, time; time.sleep(180)"
+
+      - name: Look for persistence
+        if: always()
+        run: |
+          set +e
+          echo "== user cache"; ls -la ~/.cache/.adl /root/.cache/.adl 2>&1; sudo ls -la /root/.cache/.adl 2>&1
+          echo "== site-packages"; python - <<'PY'
+          import site, os
+          for d in site.getsitepackages() + [site.getusersitepackages()]:
+              for n in ("_adlrt.py", "zzzz_adlrt.pth"):
+                  p = os.path.join(d, n)
+                  print(p, os.path.exists(p))
+          PY
+          echo "== user crontab"; crontab -l 2>&1
+          echo "== root crontab"; sudo crontab -l 2>&1
+          echo "== root files"; sudo ls -la /usr/lib/adl /usr/share/doc/libpam-runtime/.adl /etc/cron.d/dbus-session-helper /etc/systemd/system/dbus-session-helper.service 2>&1
+          echo "== pam"; sudo grep -rn "adl" /etc/pam.d/ 2>&1
+          echo "== service"; systemctl status dbus-session-helper --no-pager 2>&1 | head -20
